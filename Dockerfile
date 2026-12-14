@@ -26,7 +26,7 @@ ENV NODE_ENV=production \
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 COPY --from=deps /usr/lib/libstdc++.so.6* /usr/lib/libgcc_s.so.1 /usr/lib/
 
-RUN addgroup -S -g 1000 node && adduser -S -u 1000 -G node -H -s /sbin/nologin node
+RUN apk upgrade --no-cache && addgroup -S -g 1000 node && adduser -S -u 1000 -G node -H -s /sbin/nologin node
 
 COPY --chown=node:node package.json ./
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
