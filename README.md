@@ -333,6 +333,9 @@ Environment variables are loaded from `.env` by [dotenv](https://github.com/motd
 | `API_BASE_URL` | no | Backend base URL for login, registration, password reset, products, and cart. Takes precedence over `BACKEND_URL`. |
 | `BACKEND_URL` | no | Backwards-compatible backend base URL. Defaults to `http://localhost:3000`; frontend `PORT` must be different. |
 | `SESSION_SECRET` | in production | Random secret used to sign session-ID cookies, not the backend JWT secret. Development uses an ephemeral random secret if omitted. |
+| `CSP_REPORT_ONLY` | no | Set to `true` to send the Content-Security-Policy as `Content-Security-Policy-Report-Only`, so violations are logged in the browser console instead of blocked. Defaults to blocking. |
+
+Every response carries security headers from [helmet](https://helmetjs.github.io/), including a strict same-origin Content-Security-Policy (no inline scripts or styles). Put new JavaScript and CSS in `public/` files rather than inline `<script>`/`<style>` tags, `style="..."` attributes or `on...=` handlers.
 
 The server binds to `0.0.0.0` so it is reachable from outside a container. Add new variables to both your `.env` and [.env.example](.env.example).
 
