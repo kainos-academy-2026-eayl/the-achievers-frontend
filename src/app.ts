@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from "express";
+import helmet from "helmet";
 import nunjucks from "nunjucks";
 import { registerAuth } from "./auth";
 import { CartClient } from "./clients/cartClient";
@@ -101,6 +102,28 @@ export function createApp(
 	),
 ): Express {
 	const app = express();
+
+	app.use(
+		helmet({
+			contentSecurityPolicy: {
+				useDefaults: false,
+				reportOnly: process.env.CSP_REPORT_ONLY === "true",
+				directives: {
+					defaultSrc: ["'self'"],
+					baseUri: ["'self'"],
+					connectSrc: ["'self'"],
+					fontSrc: ["'self'"],
+					formAction: ["'self'"],
+					frameAncestors: ["'none'"],
+					imgSrc: ["'self'", "data:"],
+					objectSrc: ["'none'"],
+					scriptSrc: ["'self'"],
+					scriptSrcAttr: ["'none'"],
+					styleSrc: ["'self'"],
+				},
+			},
+		}),
+	);
 
 	app.use(express.static("public"));
 	app.use(express.urlencoded({ extended: false, limit: "10kb" }));
