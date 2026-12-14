@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
 import type { Express, Response } from "express";
 import session from "express-session";
+import { forwardedForHeader } from "./forwardedFor";
 
 interface LoginUser {
 	email: string;
@@ -186,7 +187,10 @@ export function registerAuth(app: Express, backendUrl: string): void {
 		try {
 			backendResponse = await fetch(new URL("/api/login", backendUrl), {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: {
+					"Content-Type": "application/json",
+					...forwardedForHeader(req),
+				},
 				body: JSON.stringify({ email: trimmedEmail, password }),
 				signal: AbortSignal.timeout(5000),
 			});
