@@ -1,4 +1,6 @@
-FROM node:22-alpine3.24 AS build
+# Runs on the builder's own architecture: the bundle is platform-independent and
+# the native TypeScript/esbuild binaries crash under QEMU emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine3.24 AS build
 
 WORKDIR /app
 
