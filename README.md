@@ -453,6 +453,15 @@ at a production backend. No numeric platform latency/availability target was
 supplied: load/SLA validation remains necessary before deployment, and the
 five-second timeout is a client safeguard, not an SLA guarantee.
 
+## Dependency updates
+
+Dependabot opens weekly pull requests for npm, Docker, GitHub Actions updates,
+configured in [`.github/dependabot.yml`](.github/dependabot.yml). Minor and patch npm
+updates are grouped into one PR; major updates get their own PR. Review and merge these PRs
+to keep dependencies current. Dependabot alerts for vulnerable dependencies appear in the
+repository's **Security → Dependabot** tab once a repo admin enables them under
+**Settings → Advanced Security**.
+
 ## Troubleshooting
 
 **`Cannot find module` or unexpected type errors** — you may be on the wrong Node version. Run `nvm use`, then `rm -rf node_modules && npm ci`.
