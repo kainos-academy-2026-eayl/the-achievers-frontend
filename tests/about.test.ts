@@ -28,7 +28,7 @@ describe("About Us Page", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.text).toContain("Jack Luter");
-		expect(response.text).toContain("Antidisestablishmentarianism Zacharska");
+		expect(response.text).toContain("Amelia Zacharska");
 		expect(response.text).toContain("Ryan Doherty");
 		expect(response.text).toContain("Sophia Toner");
 	});
@@ -38,10 +38,10 @@ describe("About Us Page", () => {
 		const response = await request(app).get("/about");
 
 		expect(response.status).toBe(200);
-		expect(response.text).toContain("Larper");
-		expect(response.text).toContain("Not-Knower");
-		expect(response.text).toContain("Scroller");
-		expect(response.text).toContain("Slacker");
+		expect(response.text).toContain("Aspiring Technologist");
+		expect(response.text).toContain("Git-Master");
+		expect(response.text).toContain("CSS Stylist");
+		expect(response.text).toContain("Client-side JavaScript Enthusiast");
 	});
 
 	it("should display team member biographies", async () => {
@@ -49,10 +49,10 @@ describe("About Us Page", () => {
 		const response = await request(app).get("/about");
 
 		expect(response.status).toBe(200);
-		expect(response.text).toContain("master of none");
-		expect(response.text).toContain("master of scrolling");
-		expect(response.text).toContain("staying off");
-		expect(response.text).toContain("true team player");
+		expect(response.text).toContain("aspiring technologist");
+		expect(response.text).toContain("Git-Master, keeping");
+		expect(response.text).toContain("CSS stylist");
+		expect(response.text).toContain("client-side JavaScript enthusiast");
 	});
 
 	it("should display Why Us section with benefits", async () => {

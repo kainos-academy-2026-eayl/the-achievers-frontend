@@ -12,26 +12,26 @@ interface TeamMember {
 const teamMembers: TeamMember[] = [
 	{
 		name: "Jack Luter",
-		role: "Larper",
-		bio: "Jack the Larper master of none, has created 3 skills and believes he has mastered them all.",
+		role: "Aspiring Technologist",
+		bio: "Jack is an aspiring technologist who is always eager to learn new tools and turn ideas into working software.",
 		image: "/css/images/Jack.jpeg",
 	},
 	{
-		name: "Antidisestablishmentarianism Zacharska",
-		role: "Not-Knower",
-		bio: "Antidisestablishmentarianism sure is there, sometimes.",
+		name: "Amelia Zacharska",
+		role: "Git-Master",
+		bio: "Amelia is our Git-Master, keeping the team's branches, commits and merges in order.",
 		image: "/css/images/Amazon.jpeg",
 	},
 	{
 		name: "Ryan Doherty",
-		role: "Scroller",
-		bio: "A master of scrolling up and down. Is a true team player especially when it comes to fulfilling 3 wishes.",
+		role: "CSS Stylist",
+		bio: "Ryan is our CSS stylist, who gives every page its polished look and feel.",
 		image: "/css/images/Ryan.jpeg",
 	},
 	{
 		name: "Sophia Toner",
-		role: "Slacker",
-		bio: "Sophia's passion for staying off has made her a valuable assest of the team (when she turns up).",
+		role: "Client-side JavaScript Enthusiast",
+		bio: "Sophia is our client-side JavaScript enthusiast, who loves making pages interactive and responsive.",
 		image: "/css/images/Sophilar.jpeg",
 	},
 ];
