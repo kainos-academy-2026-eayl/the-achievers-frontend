@@ -33,6 +33,11 @@ export type ProfileUpdate = {
 	currentPassword: string;
 };
 
+export type PasswordChange = {
+	currentPassword: string;
+	newPassword: string;
+};
+
 // Keys match the backend, e.g. "phone", "homeAddress.city", "otherAddresses.1.label".
 export type FieldErrors = Record<string, string>;
 
@@ -124,5 +129,24 @@ export class ProfileClient {
 
 	update(accessToken: string, update: ProfileUpdate): Promise<Profile> {
 		return this.request(accessToken, "PATCH", update);
+	}
+
+	async changePassword(
+		accessToken: string,
+		change: PasswordChange,
+	): Promise<void> {
+		const response = await fetch(new URL("/api/me/password", this.baseUrl), {
+			method: "PATCH",
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify(change),
+			signal: AbortSignal.timeout(5000),
+		});
+		if (!response.ok) {
+			const data: unknown = await response.json().catch(() => undefined);
+			throw new ProfileApiError(response.status, readFieldErrors(data));
+		}
 	}
 }

@@ -7,7 +7,10 @@ import {
 } from "../clients/profileClient";
 import { ProfileFormHelper } from "../helpers/profileFormHelper";
 
-export type ProfileOperations = Pick<ProfileClient, "get" | "update">;
+export type ProfileOperations = Pick<
+	ProfileClient,
+	"get" | "update" | "changePassword"
+>;
 
 const title = "My Profile | Cue Corner";
 const form = new ProfileFormHelper();
@@ -46,6 +49,8 @@ export function createProfileRouter(profiles: ProfileOperations): Router {
 				creditBalance: currency.format(profile.creditBalance),
 				values: form.profileToForm(profile),
 				updated: req.query.updated === "1",
+				passwordChanged: req.query.passwordChanged === "1",
+				mustChangePassword: auth.mustChangePassword === true,
 			});
 		} catch (error) {
 			if (error instanceof ProfileApiError && error.status === 401) {
@@ -96,6 +101,7 @@ export function createProfileRouter(profiles: ProfileOperations): Router {
 				account: form.accountSummary(auth.user),
 				creditBalance,
 				values,
+				mustChangePassword: auth.mustChangePassword === true,
 				fieldErrors: form.toFormErrors(fieldErrors),
 				formError:
 					formError ??
@@ -126,6 +132,82 @@ export function createProfileRouter(profiles: ProfileOperations): Router {
 				502,
 				{},
 				"We couldn't save your changes right now. Please try again.",
+			);
+		}
+	});
+
+	router.post("/password", async (req: Request, res: Response) => {
+		const auth = getAuth(req, res);
+		if (!auth) {
+			renderLoggedOut(res);
+			return;
+		}
+		const body: Record<string, unknown> = req.body ?? {};
+		const read = (key: string) =>
+			typeof body[key] === "string" ? (body[key] as string) : "";
+		const currentPassword = read("passwordCurrent");
+		const newPassword = read("passwordNew");
+
+		const renderPasswordErrors = async (
+			status: number,
+			passwordErrors: Record<string, string>,
+			passwordError = "Your password has not been changed. Please fix the errors below.",
+		) => {
+			try {
+				const profile = await profiles.get(auth.accessToken);
+				res.status(status).render("profile", {
+					title,
+					account: form.accountSummary(profile),
+					creditBalance: currency.format(profile.creditBalance),
+					values: form.profileToForm(profile),
+					mustChangePassword: auth.mustChangePassword === true,
+					// Keys are prefixed with "password" so they only match the password form.
+					fieldErrors: passwordErrors,
+					passwordError,
+				});
+			} catch (error) {
+				if (error instanceof ProfileApiError && error.status === 401) {
+					renderLoggedOut(res);
+					return;
+				}
+				console.error("Failed to load profile", error);
+				res.status(502).render("profile", { title, loadError: true });
+			}
+		};
+
+		if (newPassword !== read("passwordConfirm")) {
+			await renderPasswordErrors(400, {
+				passwordConfirm: "The new passwords do not match",
+			});
+			return;
+		}
+
+		try {
+			await profiles.changePassword(auth.accessToken, {
+				currentPassword,
+				newPassword,
+			});
+			auth.mustChangePassword = false;
+			res.redirect(303, "/profile?passwordChanged=1#change-password");
+		} catch (error) {
+			if (error instanceof ProfileApiError) {
+				if (error.status === 401) {
+					renderLoggedOut(res);
+					return;
+				}
+				if (error.status === 400 && Object.keys(error.fieldErrors).length > 0) {
+					await renderPasswordErrors(400, {
+						passwordCurrent: error.fieldErrors.currentPassword ?? "",
+						passwordNew: error.fieldErrors.newPassword ?? "",
+					});
+					return;
+				}
+			}
+			console.error("Failed to change password", error);
+			await renderPasswordErrors(
+				502,
+				{},
+				"We couldn't change your password right now. Please try again.",
 			);
 		}
 	});

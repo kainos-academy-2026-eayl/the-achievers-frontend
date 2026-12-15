@@ -83,6 +83,7 @@
                 <li><a href="#personal">Personal details</a></li>
                 <li><a href="#addresses">Addresses</a></li>
                 <li><a href="#security">Save changes</a></li>
+                <li><a href="#change-password">Change password</a></li>
               </ul>
             </nav>
             {% if currentUser %}
@@ -92,6 +93,9 @@
 
           <div class="dashboard-content">
             <h1 id="profile-title">My Profile</h1>
+            {% if mustChangePassword %}
+              <p class="profile-error" role="alert">You must change your password before you can use the admin pages.</p>
+            {% endif %}
             {% if updated %}
               <p class="profile-success" role="status">Your profile has been updated.</p>
             {% endif %}
@@ -128,6 +132,22 @@
                 <h2 id="security-title">Save changes</h2>
                 {{ field("currentPassword", "Current password", type="password", autocomplete="current-password", required=true, maxlength=128, hint="Enter your current password to save any changes.") }}
                 <button class="btn btn-green" type="submit">Save changes</button>
+              </section>
+            </form>
+
+            <form action="/profile/password" method="post" novalidate>
+              <section class="dashboard-card" id="change-password" aria-labelledby="change-password-title">
+                <h2 id="change-password-title">Change password</h2>
+                {% if passwordChanged %}
+                  <p class="profile-success" role="status">Your password has been changed.</p>
+                {% endif %}
+                {% if passwordError %}
+                  <p class="profile-error" role="alert">{{ passwordError }}</p>
+                {% endif %}
+                {{ field("passwordCurrent", "Current password", type="password", autocomplete="current-password", required=true, maxlength=128) }}
+                {{ field("passwordNew", "New password", type="password", autocomplete="new-password", required=true, maxlength=128, hint="Must be 12 to 128 characters and different from your current password.") }}
+                {{ field("passwordConfirm", "Confirm new password", type="password", autocomplete="new-password", required=true, maxlength=128) }}
+                <button class="btn btn-green" type="submit">Change password</button>
               </section>
             </form>
           </div>
