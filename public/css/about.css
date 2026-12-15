@@ -1,29 +1,42 @@
 /* About Us Page Styling */
 
 .about-hero {
-	background: linear-gradient(135deg, #1a472a 0%, #2d5e45 100%);
+	background:
+		linear-gradient(rgba(5, 10, 8, 0.75) 0%, rgba(5, 10, 8, 0.1) 45%),
+		url("/css/images/team.jpeg") center 15% / cover no-repeat,
+		#050505;
 	color: white;
-	padding: 60px 0;
+	padding: clamp(56px, 6vw, 96px) 0 56px;
+	min-height: clamp(360px, 56vw, 860px);
+	display: flex;
+	align-items: flex-start;
 	text-align: center;
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 .about-hero-inner {
+	width: 100%;
 	max-width: 800px;
 	margin: 0 auto;
 	text-align: center;
 }
 
 .about-hero-inner h1 {
-	font-size: clamp(2rem, 5vw, 3.5rem);
-	margin-bottom: 10px;
-	font-weight: 700;
+	font-size: clamp(2.25rem, 5vw, 3.75rem);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.1;
+	margin: 0 0 12px;
 	text-align: center;
 }
 
 .about-hero-sub {
-	font-size: clamp(1rem, 2.5vw, 1.5rem);
-	opacity: 0.95;
-	margin-bottom: 0;
+	font-size: clamp(0.85rem, 1.4vw, 1.05rem);
+	font-weight: 500;
+	letter-spacing: 0.3em;
+	text-transform: uppercase;
+	color: var(--gold, #d4af37);
+	margin: 0;
 	text-align: center;
 }
 
@@ -75,6 +88,7 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	object-position: center 25%;
 	display: block;
 }
 
@@ -162,15 +176,21 @@
 /* Responsive Design */
 @media (max-width: 768px) {
 	.about-hero {
-		padding: 40px 0;
+		padding: 48px 0 32px;
+		/* Narrow screens can't crop the photo enough, so pin it to the bottom and let the text sit on black above it. */
+		background:
+			linear-gradient(#050505 calc(100% - 75vw), transparent calc(100% - 75vw + 80px)),
+			url("/css/images/team.jpeg") center bottom / 100% auto no-repeat,
+			#050505;
+		min-height: calc(75vw + 160px);
 	}
 
 	.about-hero-inner h1 {
-		font-size: 2rem;
+		font-size: 2.25rem;
 	}
 
 	.about-hero-sub {
-		font-size: 1.1rem;
+		font-size: 0.9rem;
 	}
 
 	.team-grid {
@@ -194,15 +214,16 @@
 
 @media (max-width: 480px) {
 	.about-hero {
-		padding: 30px 0;
+		padding: 40px 0 24px;
 	}
 
 	.about-hero-inner h1 {
-		font-size: 1.5rem;
+		font-size: 2rem;
 	}
 
 	.about-hero-sub {
-		font-size: 0.95rem;
+		font-size: 0.8rem;
+		letter-spacing: 0.2em;
 	}
 
 	.mission-text {
