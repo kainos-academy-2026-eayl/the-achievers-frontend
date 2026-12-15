@@ -53,12 +53,10 @@ function handleApiError(
 			return;
 		}
 		if (error.status === 403) {
-			res
-				.status(403)
-				.render("admin", {
-					title: "Admin dashboard | Cue Corner",
-					notAllowed: true,
-				});
+			res.status(403).render("admin", {
+				title: "Admin dashboard | Cue Corner",
+				notAllowed: true,
+			});
 			return;
 		}
 		if (error.status === 400) {
