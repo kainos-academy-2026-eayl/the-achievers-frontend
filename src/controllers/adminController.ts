@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { type Request, Router } from "express";
 import { ProductApiError, type ProductClient } from "../clients/productClient";
+import { forwardedForHeader } from "../forwardedFor";
 import { requireAdmin } from "../middleware/authMiddleware";
 import { getCategories, type ProductService } from "../services/productService";
 import {
@@ -109,7 +110,11 @@ export function createAdminRouter(
 			return;
 		}
 		try {
-			await productClient.create(values, auth.accessToken);
+			await productClient.create(
+				values,
+				auth.accessToken,
+				forwardedForHeader(req),
+			);
 			res.redirect(303, "/admin?created=1");
 		} catch (error) {
 			if (error instanceof ProductApiError) {
@@ -195,7 +200,12 @@ export function createAdminRouter(
 			return;
 		}
 		try {
-			await productClient.update(req.params.id, values, auth.accessToken);
+			await productClient.update(
+				req.params.id,
+				values,
+				auth.accessToken,
+				forwardedForHeader(req),
+			);
 			res.redirect(303, "/admin?updated=1");
 		} catch (error) {
 			if (error instanceof ProductApiError) {
@@ -272,7 +282,11 @@ export function createAdminRouter(
 			return;
 		}
 		try {
-			await productClient.delete(req.params.id, auth.accessToken);
+			await productClient.delete(
+				req.params.id,
+				auth.accessToken,
+				forwardedForHeader(req),
+			);
 			res.redirect(303, "/admin?deleted=1");
 		} catch (error) {
 			if (error instanceof ProductApiError) {

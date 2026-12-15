@@ -143,6 +143,7 @@ describe("Admin product editing", () => {
 				headers: {
 					Authorization: ["Bearer", accessToken].join(" "),
 					"Content-Type": "application/json",
+					"X-Forwarded-For": expect.any(String),
 				},
 				body: JSON.stringify({ ...input, stock: 25 }),
 				signal: expect.any(AbortSignal),
