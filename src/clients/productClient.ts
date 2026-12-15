@@ -62,12 +62,17 @@ export class ProductClient {
 		return response.json();
 	}
 
-	async create(input: ProductInput, accessToken: string): Promise<void> {
+	async create(
+		input: ProductInput,
+		accessToken: string,
+		extraHeaders: Record<string, string> = {},
+	): Promise<void> {
 		const response = await fetch(new URL("/api/products", this.baseUrl), {
 			method: "POST",
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
 				"Content-Type": "application/json",
+				...extraHeaders,
 			},
 			body: JSON.stringify(input),
 			signal: AbortSignal.timeout(5000),
@@ -146,6 +151,7 @@ export class ProductClient {
 		id: string,
 		input: ProductEditInput,
 		accessToken: string,
+		extraHeaders: Record<string, string> = {},
 	): Promise<void> {
 		const response = await fetch(
 			new URL(`/api/products/${encodeURIComponent(id)}`, this.baseUrl),
@@ -154,6 +160,7 @@ export class ProductClient {
 				headers: {
 					Authorization: ["Bearer", accessToken].join(" "),
 					"Content-Type": "application/json",
+					...extraHeaders,
 				},
 				body: JSON.stringify({ ...input, stock: Number(input.stock) }),
 				signal: AbortSignal.timeout(5000),
@@ -186,12 +193,16 @@ export class ProductClient {
 		}
 	}
 
-	async delete(id: string, accessToken: string): Promise<void> {
+	async delete(
+		id: string,
+		accessToken: string,
+		extraHeaders: Record<string, string> = {},
+	): Promise<void> {
 		const response = await fetch(
 			new URL(`/api/products/${encodeURIComponent(id)}`, this.baseUrl),
 			{
 				method: "DELETE",
-				headers: { Authorization: `Bearer ${accessToken}` },
+				headers: { Authorization: `Bearer ${accessToken}`, ...extraHeaders },
 				signal: AbortSignal.timeout(5000),
 			},
 		);

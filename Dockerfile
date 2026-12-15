@@ -1,50 +1,43 @@
-#Starts from Node 22 and names this stage as build
-FROM node:22-alpine AS build
+# Runs on the builder's own architecture: the bundle is platform-independent and
+# the native TypeScript/esbuild binaries crash under QEMU emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine3.24 AS build
 
-#sets /app as the working directory. 
 WORKDIR /app
 
-#copies package files and installs dependencies. Copies only package.json, package-lock.json and .npmrc to leverage Docker cache.
-#copies the rest of the application code and builds it.
 COPY package*.json .npmrc ./
-#installs exactly what the lockfile specifies
 RUN npm ci
 
-#copies the rest of the application code and builds it. using ignore file to filter what is copied
 COPY . .
-#builds the application
 RUN npm run build
 
+FROM node:22-alpine3.24 AS deps
 
-#Starts a fresh image, nothing from previous stage is carried over
-FROM node:22-alpine AS runtime
-
-#same directory
 WORKDIR /app
 
-#NODE_ENV = production enables production behaviour.
-#PORT sets the port the application will listen on.
+COPY package*.json .npmrc ./
+RUN npm ci --omit=dev
+
+# The final image has no npm, so the bundled npm packages are not shipped.
+FROM alpine:3.24 AS runtime
+
+WORKDIR /app
+
 ENV NODE_ENV=production \
     PORT=3002
 
-#copies package files and installs only production dependencies
-COPY package*.json .npmrc ./
-#Installs only runtime dependencies then deletes the npm cache to reduce image size
-RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=deps /usr/lib/libstdc++.so.6* /usr/lib/libgcc_s.so.1 /usr/lib/
 
-#takes the compiled bundle from the build stage and copies it to the runtime image
-#chown ensures the copied files are owned by the unprivileged node user
+RUN apk upgrade --no-cache && addgroup -S -g 1000 node && adduser -S -u 1000 -G node -H -s /sbin/nologin node
+
+COPY --chown=node:node package.json ./
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
-#Copies static assets such as CSS, images, and other public files
 COPY --chown=node:node public ./public
-#Copies the njk files, which are read at runtime 
 COPY --chown=node:node views ./views
 
-#Documents that the container listens on the specified port
 EXPOSE 3002
 
-#Drops privileges to the unprivileged node user
 USER node
 
-#The default start command, which runs dist/index.js per package.json.                                               
-CMD ["npm", "start"]
+CMD ["node", "dist/index.js"]

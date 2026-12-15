@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from "express";
+import helmet from "helmet";
 import nunjucks from "nunjucks";
 import { registerAuth } from "./auth";
 import { CartClient } from "./clients/cartClient";
@@ -26,6 +27,7 @@ import {
 	createResetPasswordRouter,
 	type ResetPasswordOperations,
 } from "./controllers/resetPasswordController";
+import { forwardedForHeader } from "./forwardedFor";
 import { requireAuth } from "./middleware/authMiddleware";
 import { isValidEmail } from "./helpers/resetPasswordFormHelper";
 import { CartService } from "./services/cartService";
@@ -101,6 +103,28 @@ export function createApp(
 	),
 ): Express {
 	const app = express();
+
+	app.use(
+		helmet({
+			contentSecurityPolicy: {
+				useDefaults: false,
+				reportOnly: process.env.CSP_REPORT_ONLY === "true",
+				directives: {
+					defaultSrc: ["'self'"],
+					baseUri: ["'self'"],
+					connectSrc: ["'self'"],
+					fontSrc: ["'self'"],
+					formAction: ["'self'"],
+					frameAncestors: ["'none'"],
+					imgSrc: ["'self'", "data:"],
+					objectSrc: ["'none'"],
+					scriptSrc: ["'self'"],
+					scriptSrcAttr: ["'none'"],
+					styleSrc: ["'self'"],
+				},
+			},
+		}),
+	);
 
 	app.use(express.static("public"));
 	app.use(express.urlencoded({ extended: false, limit: "10kb" }));
@@ -349,6 +373,7 @@ export function createApp(
 			);
 			url.searchParams.set("email", email);
 			const backendResponse = await fetch(url, {
+				headers: forwardedForHeader(req),
 				signal: AbortSignal.timeout(5000),
 			});
 			const data: unknown =

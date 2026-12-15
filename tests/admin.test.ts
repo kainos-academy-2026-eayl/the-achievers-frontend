@@ -112,7 +112,10 @@ describe("Admin product deletion", () => {
 			new URL("http://backend.test/api/products/p1"),
 			expect.objectContaining({
 				method: "DELETE",
-				headers: { Authorization: `Bearer ${accessToken}` },
+				headers: {
+					Authorization: `Bearer ${accessToken}`,
+					"X-Forwarded-For": expect.any(String),
+				},
 				signal: expect.any(AbortSignal),
 			}),
 		);
