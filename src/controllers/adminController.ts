@@ -21,12 +21,12 @@ function editPath(id: string): string {
 	return `/admin/products/${encodeURIComponent(id)}/edit`;
 }
 
-function getCsrfToken(req: Request): string {
+export function getCsrfToken(req: Request): string {
 	req.session.adminCsrfToken ??= randomBytes(32).toString("hex");
 	return req.session.adminCsrfToken;
 }
 
-function hasValidCsrfToken(req: Request): boolean {
+export function hasValidCsrfToken(req: Request): boolean {
 	const token: unknown = req.body?.csrfToken;
 	return (
 		typeof token === "string" &&

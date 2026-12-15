@@ -2,6 +2,7 @@ import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
 import nunjucks from "nunjucks";
 import { registerAuth } from "./auth";
+import { BackupClient } from "./clients/backupClient";
 import { CartClient } from "./clients/cartClient";
 import { OrderClient } from "./clients/orderClient";
 import { ProductClient } from "./clients/productClient";
@@ -9,6 +10,7 @@ import { ProfileClient } from "./clients/profileClient";
 import { ReviewApiError, ReviewClient } from "./clients/reviewClient";
 import { ResetPasswordClient } from "./clients/resetPasswordClient";
 import { createAdminRouter } from "./controllers/adminController";
+import { createAdminBackupRouter } from "./controllers/adminBackupController";
 import { createAboutRouter } from "./controllers/aboutController";
 import {
 	type CartOperations,
@@ -97,6 +99,11 @@ export function createApp(
 		),
 	),
 	resetPasswordService: ResetPasswordOperations = new ResetPasswordClient(
+		process.env.API_BASE_URL ??
+			process.env.BACKEND_URL ??
+			"http://localhost:3000",
+	),
+	backupClient: Pick<BackupClient, "download" | "restore"> = new BackupClient(
 		process.env.API_BASE_URL ??
 			process.env.BACKEND_URL ??
 			"http://localhost:3000",
@@ -214,6 +221,7 @@ export function createApp(
 	app.use("/about", createAboutRouter());
 	app.use("/contact", createContactRouter());
 	app.use("/terms", createTermsRouter());
+	app.use("/admin/backup", createAdminBackupRouter(backupClient));
 	app.use("/admin", createAdminRouter(productService, adminProducts));
 	app.use("/reset-pass", createResetPasswordRouter(resetPasswordService));
 
