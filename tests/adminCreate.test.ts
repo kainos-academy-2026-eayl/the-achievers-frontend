@@ -112,6 +112,7 @@ describe("Admin product creation", () => {
 				headers: {
 					Authorization: `Bearer ${accessToken}`,
 					"Content-Type": "application/json",
+					"X-Forwarded-For": expect.any(String),
 				},
 				body: JSON.stringify(input),
 				signal: expect.any(AbortSignal),
