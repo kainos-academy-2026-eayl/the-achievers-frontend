@@ -18,7 +18,7 @@ COPY package*.json .npmrc ./
 RUN npm ci --omit=dev
 
 # The final image has no npm, so the bundled npm packages are not shipped.
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 WORKDIR /app
 
