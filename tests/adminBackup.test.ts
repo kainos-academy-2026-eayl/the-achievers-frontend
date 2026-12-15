@@ -157,6 +157,23 @@ describe("Admin backup and restore", () => {
 		},
 	);
 
+	it("explains when the backup is too large to restore", async () => {
+		const { agent, backupClient } = await setup();
+		const reason =
+			"The database is too large to back up within the restore size limit";
+		backupClient.download.mockRejectedValue(new BackupApiError(422, reason));
+		const csrfToken = await csrfFrom(agent);
+
+		const response = await agent
+			.post("/admin/backup/download")
+			.type("form")
+			.send({ csrfToken, passphrase, confirmPassphrase: passphrase })
+			.expect(422);
+
+		expect(response.text).toContain(reason);
+		expect(response.headers["content-disposition"]).toBeUndefined();
+	});
+
 	it("rejects downloads and restores without a valid CSRF token", async () => {
 		const { agent, backupClient } = await setup();
 		await csrfFrom(agent);

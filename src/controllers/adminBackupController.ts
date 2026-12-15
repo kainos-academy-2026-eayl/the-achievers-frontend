@@ -59,8 +59,10 @@ function handleApiError(
 			});
 			return;
 		}
-		if (error.status === 400) {
-			renderPage(req, res, 400, {
+		// 400 (bad file or passphrase) and 422 (backup too large to restore) carry
+		// messages written for admins by the backend.
+		if (error.status === 400 || error.status === 422) {
+			renderPage(req, res, error.status, {
 				[field]: error.reason ?? "The backup request was not valid.",
 			});
 			return;
