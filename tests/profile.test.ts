@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import {
+    type PasswordChange,
     type Profile,
     ProfileApiError,
     type ProfileUpdate,
@@ -78,6 +79,7 @@ function setup() {
             name: update.name,
             email: update.email,
         })),
+        changePassword: vi.fn(async (_token: string, _change: PasswordChange) => { }),
     };
     const app = createApp(
         new ProductService({ getAll: async () => [] }),
@@ -92,13 +94,19 @@ function setup() {
     return { app, profiles, agent: request.agent(app) };
 }
 
-async function logIn(agent: ReturnType<typeof request.agent>) {
+async function logIn(
+    agent: ReturnType<typeof request.agent>,
+    options: { token?: string; mustChangePassword?: boolean } = {},
+) {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response(
             JSON.stringify({
-                accessToken,
+                accessToken: options.token ?? accessToken,
                 tokenType: "Bearer",
                 expiresIn: 3600,
+                ...(options.mustChangePassword === undefined
+                    ? {}
+                    : { mustChangePassword: options.mustChangePassword }),
                 user: {
                     email: profile.email,
                     name: profile.name,
@@ -108,7 +116,7 @@ async function logIn(agent: ReturnType<typeof request.agent>) {
             { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
-    await agent
+    return agent
         .post("/login")
         .type("form")
         .send({ email: profile.email, password: "LongEnoughPassword123" })
@@ -353,5 +361,78 @@ describe("Customer profile", () => {
 
         expect(response.status).toBe(502);
         expect(response.text).toContain("We can't load your profile right now.");
+    });
+});
+
+describe("Change password", () => {
+    const passwordForm = {
+        passwordCurrent: "SeededPassword123",
+        passwordNew: "BrandNewPassword123",
+        passwordConfirm: "BrandNewPassword123",
+    };
+
+    it("keeps an admin who must change their password away from admin pages until they do", async () => {
+        const { agent, profiles } = setup();
+        const login = await logIn(agent, {
+            token: token({ role: "admin" }),
+            mustChangePassword: true,
+        });
+        expect(login.headers.location).toBe(
+            "/profile?mustChangePassword=1#change-password",
+        );
+
+        const blocked = await agent.get("/admin");
+        expect(blocked.status).toBe(303);
+        expect(blocked.headers.location).toBe(
+            "/profile?mustChangePassword=1#change-password",
+        );
+        const page = await agent.get("/profile?mustChangePassword=1");
+        expect(page.text).toContain("You must change your password");
+        expect(page.text).toContain('action="/profile/password"');
+
+        const changed = await agent
+            .post("/profile/password")
+            .type("form")
+            .send(passwordForm);
+        expect(changed.status).toBe(303);
+        expect(profiles.changePassword).toHaveBeenCalledWith(expect.any(String), {
+            currentPassword: passwordForm.passwordCurrent,
+            newPassword: passwordForm.passwordNew,
+        });
+
+        expect((await agent.get("/admin")).status).toBe(200);
+    });
+
+    it("rejects mismatched new passwords without calling the backend", async () => {
+        const { agent, profiles } = setup();
+        await logIn(agent);
+
+        const response = await agent
+            .post("/profile/password")
+            .type("form")
+            .send({ ...passwordForm, passwordConfirm: "SomethingElse123" });
+
+        expect(response.status).toBe(400);
+        expect(response.text).toContain("The new passwords do not match");
+        expect(profiles.changePassword).not.toHaveBeenCalled();
+    });
+
+    it("shows backend validation errors next to the password fields", async () => {
+        const { agent, profiles } = setup();
+        await logIn(agent);
+        profiles.changePassword.mockRejectedValueOnce(
+            new ProfileApiError(400, {
+                currentPassword: "Your current password is incorrect",
+            }),
+        );
+
+        const response = await agent
+            .post("/profile/password")
+            .type("form")
+            .send(passwordForm);
+
+        expect(response.status).toBe(400);
+        expect(response.text).toContain("Your current password is incorrect");
+        expect(response.text).not.toContain(passwordForm.passwordNew);
     });
 });

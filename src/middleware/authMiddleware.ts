@@ -66,6 +66,12 @@ export function requireAdmin(
 		return;
 	}
 
+	if (auth.mustChangePassword) {
+		res.set("Cache-Control", "no-store");
+		res.redirect(303, "/profile?mustChangePassword=1#change-password");
+		return;
+	}
+
 	if (auth.role !== "admin") {
 		res.set("Cache-Control", "no-store");
 		res.status(403).render("admin", {

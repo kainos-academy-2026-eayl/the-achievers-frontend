@@ -195,6 +195,7 @@ describe("Login", () => {
 			user: loginResponse.user,
 			expiresAt: expect.any(Number),
 			role: "user",
+			mustChangePassword: false,
 		});
 		expect(storedAuth?.expiresAt).toBeGreaterThanOrEqual(before + 3600000);
 		expect(storedAuth?.expiresAt).toBeLessThanOrEqual(Date.now() + 3600000);
@@ -220,6 +221,32 @@ describe("Login", () => {
 		const oldSession = await request(app).get("/").set("Cookie", firstCookie);
 		expect(oldSession.text).not.toContain("Signed in as");
 		expect((await agent.get("/")).text).toContain("Signed in as Customer");
+	});
+
+	it("revokes the backend session before logging out locally", async () => {
+		const fetchSpy = mockLogin();
+		const agent = request.agent(createApp());
+		await agent.post("/login").type("form").send(credentials).expect(303);
+
+		await agent.post("/logout").expect(303).expect("Location", "/login");
+
+		const [url, init] = fetchSpy.mock.calls.at(-1) ?? [];
+		expect(String(url)).toMatch(/\/api\/logout$/);
+		expect(init).toMatchObject({
+			method: "POST",
+			headers: { Authorization: `Bearer ${loginResponse.accessToken}` },
+		});
+	});
+
+	it("still logs out locally when the backend logout fails", async () => {
+		mockLogin();
+		const agent = request.agent(createApp());
+		await agent.post("/login").type("form").send(credentials).expect(303);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.mocked(globalThis.fetch).mockRejectedValueOnce(new Error("down"));
+
+		await agent.post("/logout").expect(303).expect("Location", "/login");
+		expect((await agent.get("/")).text).not.toContain("Signed in as");
 	});
 
 	it("destroys the session on logout", async () => {

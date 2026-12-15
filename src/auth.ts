@@ -14,6 +14,7 @@ interface LoginResponse {
 	accessToken: string;
 	tokenType: "Bearer";
 	expiresIn: number;
+	mustChangePassword?: boolean;
 	user: LoginUser;
 }
 
@@ -26,6 +27,7 @@ declare module "express-session" {
 			user: LoginUser;
 			expiresAt: number;
 			role: "admin" | "user";
+			mustChangePassword?: boolean;
 		};
 	}
 }
@@ -79,6 +81,8 @@ function isLoginResponse(value: unknown): value is LoginResponse {
 		Number.isSafeInteger(data.expiresIn) &&
 		data.expiresIn > 0 &&
 		Number.isSafeInteger(Date.now() + data.expiresIn * 1000) &&
+		(data.mustChangePassword === undefined ||
+			typeof data.mustChangePassword === "boolean") &&
 		typeof user.email === "string" &&
 		typeof user.name === "string" &&
 		typeof user.createdAt === "string"
@@ -264,6 +268,7 @@ export function registerAuth(app: Express, backendUrl: string): void {
 				},
 				expiresAt,
 				role: claims.role,
+				mustChangePassword: data.mustChangePassword === true,
 			};
 			req.session.cookie.maxAge = expiresAt - Date.now();
 			await promisify(req.session.save).call(req.session);
@@ -279,11 +284,30 @@ export function registerAuth(app: Express, backendUrl: string): void {
 			return loginError(res, 500, failureMessage, trimmedEmail);
 		}
 
+		if (data.mustChangePassword) {
+			return res.redirect(303, "/profile?mustChangePassword=1#change-password");
+		}
 		return res.redirect(303, claims.role === "admin" ? "/admin" : "/");
 	});
 
 	app.post("/logout", async (req, res) => {
 		res.set("Cache-Control", "no-store");
+		const accessToken = req.session.auth?.accessToken;
+		if (accessToken) {
+			// Revoke the token on the backend; a failure must not block local logout.
+			try {
+				const response = await fetch(new URL("/api/logout", backendUrl), {
+					method: "POST",
+					headers: { Authorization: `Bearer ${accessToken}` },
+					signal: AbortSignal.timeout(5000),
+				});
+				if (!response.ok && response.status !== 401) {
+					console.error(`Logout backend returned status ${response.status}.`);
+				}
+			} catch {
+				console.error("Unable to reach the logout backend.");
+			}
+		}
 		try {
 			await promisify(req.session.destroy).call(req.session);
 			res.clearCookie(cookieName, cookieOptions);
