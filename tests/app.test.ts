@@ -253,6 +253,46 @@ describe('GET /health', () => {
     });
 });
 
+describe('Content-Security-Policy header', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('enforces a same-origin policy by default', async () => {
+        vi.stubEnv('CSP_REPORT_ONLY', '');
+        const response = await request(createApp()).get('/health');
+        const csp = response.headers['content-security-policy'];
+
+        expect(response.headers['content-security-policy-report-only']).toBeUndefined();
+        expect(csp).toContain("default-src 'self'");
+        expect(csp).toContain("script-src 'self'");
+        expect(csp).toContain("script-src-attr 'none'");
+        expect(csp).toContain("style-src 'self'");
+        expect(csp).toContain("frame-ancestors 'none'");
+        expect(csp).not.toContain('unsafe-inline');
+    });
+
+    it.each(['/login', '/css/main.css'])('sets the blocking policy on %s', async (path) => {
+        vi.stubEnv('CSP_REPORT_ONLY', '');
+
+        const response = await request(createApp()).get(path);
+
+        expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+        expect(response.headers['content-security-policy-report-only']).toBeUndefined();
+    });
+
+    it('only reports violations when CSP_REPORT_ONLY is true', async () => {
+        vi.stubEnv('CSP_REPORT_ONLY', '');
+        const enforced = await request(createApp()).get('/health');
+        vi.stubEnv('CSP_REPORT_ONLY', 'true');
+
+        const response = await request(createApp()).get('/health');
+
+        expect(response.headers['content-security-policy']).toBeUndefined();
+        expect(response.headers['content-security-policy-report-only']).toBe(enforced.headers['content-security-policy']);
+    });
+});
+
 describe('GET /reset-pass/hint', () => {
     beforeEach(() => {
         vi.stubEnv('API_BASE_URL', 'http://localhost:3000');

@@ -114,10 +114,10 @@ export function registerAuth(app: Express, backendUrl: string): void {
 	};
 
 	if (production) {
-		// The Container Apps ingress terminates HTTPS and forwards plain HTTP.
-		// Trusting exactly that one hop lets Express see the original protocol
-		// from X-Forwarded-Proto, which express-session needs to send a Secure
-		// cookie, without trusting forwarded headers from any further hops.
+		// The Azure Container Apps ingress terminates HTTPS and forwards plain HTTP.
+		// Trusting exactly that one hop lets Express see the original protocol for
+		// Secure session cookies and resolve the ingress-reported client IP without
+		// trusting forwarded headers from any further hops.
 		app.set("trust proxy", 1);
 	}
 
