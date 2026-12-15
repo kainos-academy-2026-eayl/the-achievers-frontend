@@ -174,7 +174,10 @@ describe("Login", () => {
 			new URL("http://backend.example:3000/api/login"),
 			{
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: {
+					"Content-Type": "application/json",
+					"X-Forwarded-For": expect.any(String),
+				},
 				body: JSON.stringify(credentials),
 				signal: expect.any(AbortSignal),
 			},
@@ -407,6 +410,54 @@ describe("Login", () => {
 		expect(JSON.stringify(logger.mock.calls)).not.toContain(
 			credentials.password,
 		);
+	});
+
+	it("forwards only the ingress-reported client IP to the backend in production", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("SESSION_SECRET", "production-test-secret-with-enough-length");
+		const fetchSpy = mockLogin();
+
+		await request(createApp())
+			.post("/login")
+			.set("X-Forwarded-Proto", "https")
+			.set("X-Forwarded-For", "198.51.100.99, 203.0.113.7")
+			.type("form")
+			.send(credentials);
+
+		expect(fetchSpy.mock.calls[0]?.[1]?.headers).toMatchObject({
+			"X-Forwarded-For": "203.0.113.7",
+		});
+	});
+
+	it("sets a Secure session cookie behind an HTTPS-terminating proxy in production", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("SESSION_SECRET", "production-test-secret-with-enough-length");
+		mockLogin();
+
+		const response = await request(createApp())
+			.post("/login")
+			.set("X-Forwarded-Proto", "https")
+			.type("form")
+			.send(credentials);
+
+		expect(response.status).toBe(303);
+		const cookie = String(response.headers["set-cookie"]);
+		expect(cookie).toContain("cue-corner.sid=");
+		expect(cookie).toContain("Secure");
+	});
+
+	it("does not send the session cookie over plain HTTP in production", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("SESSION_SECRET", "production-test-secret-with-enough-length");
+		mockLogin();
+
+		const response = await request(createApp())
+			.post("/login")
+			.type("form")
+			.send(credentials);
+
+		expect(response.status).toBe(303);
+		expect(response.headers["set-cookie"]).toBeUndefined();
 	});
 
 	it("requires a session secret in production", () => {

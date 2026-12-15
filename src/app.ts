@@ -27,6 +27,7 @@ import {
 	createResetPasswordRouter,
 	type ResetPasswordOperations,
 } from "./controllers/resetPasswordController";
+import { forwardedForHeader } from "./forwardedFor";
 import { requireAuth } from "./middleware/authMiddleware";
 import { isValidEmail } from "./helpers/resetPasswordFormHelper";
 import { CartService } from "./services/cartService";
@@ -372,6 +373,7 @@ export function createApp(
 			);
 			url.searchParams.set("email", email);
 			const backendResponse = await fetch(url, {
+				headers: forwardedForHeader(req),
 				signal: AbortSignal.timeout(5000),
 			});
 			const data: unknown =
