@@ -1,0 +1,70 @@
+{% extends "layout.njk" %}
+
+{% block styles %}
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/auth.css">
+{% endblock %}
+
+{% block content %}
+<div class="container admin-dashboard">
+  <header class="admin-heading">
+    <div>
+      <p class="admin-eyebrow">Cue Corner administration</p>
+      <h1>Backup and restore</h1>
+      <p>The shop database is wiped whenever the service restarts or is redeployed. Download a backup regularly so accounts, products, orders and reviews can be put back.</p>
+    </div>
+    <div>
+      <a class="btn btn-green" href="/admin">Return to dashboard</a>
+    </div>
+  </header>
+
+  <aside class="admin-notice" aria-labelledby="backup-warnings">
+    <h2 id="backup-warnings">Before you start</h2>
+    <ul>
+      <li>Anything added since your last backup is lost when the database is wiped.</li>
+      <li>Backups contain password hashes and personal data and are encrypted with your passphrase. <strong>If the passphrase is lost, the backup cannot be opened.</strong></li>
+      <li>Keep backup files somewhere safe. Never commit them to Git or share them.</li>
+    </ul>
+  </aside>
+
+  {% if restored %}
+    <p class="admin-notice" role="status">Backup restored: {{ restored.users }} accounts, {{ restored.products }} products, {{ restored.orders }} orders and {{ restored.reviews }} reviews.</p>
+  {% endif %}
+
+  <section class="auth-card" aria-labelledby="download-heading">
+    <h2 id="download-heading">Download a backup</h2>
+    {% if downloadError %}<p class="admin-notice" role="alert">{{ downloadError }}</p>{% endif %}
+    <form class="auth-form" action="/admin/backup/download" method="post">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+      <div class="auth-field">
+        <label for="backup-passphrase">Passphrase</label>
+        <input id="backup-passphrase" name="passphrase" type="password" minlength="12" maxlength="128" autocomplete="new-password" required aria-describedby="backup-passphrase-hint">
+        <p id="backup-passphrase-hint">12 to 128 characters. You will need it to restore this backup.</p>
+      </div>
+      <div class="auth-field">
+        <label for="backup-confirm-passphrase">Confirm passphrase</label>
+        <input id="backup-confirm-passphrase" name="confirmPassphrase" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      </div>
+      <button class="btn btn-green" type="submit">Download backup</button>
+    </form>
+  </section>
+
+  <section class="auth-card" aria-labelledby="restore-heading">
+    <h2 id="restore-heading">Restore a backup</h2>
+    <p>Restore only works on a freshly started database, before anyone has added accounts, orders or reviews. It will not overwrite live data.</p>
+    {% if restoreError %}<p class="admin-notice" role="alert">{{ restoreError }}</p>{% endif %}
+    <form class="auth-form" action="/admin/backup/restore" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+      <div class="auth-field">
+        <label for="restore-file">Backup file</label>
+        <input id="restore-file" name="backupFile" type="file" accept=".json,application/json" required>
+      </div>
+      <div class="auth-field">
+        <label for="restore-passphrase">Passphrase</label>
+        <input id="restore-passphrase" name="passphrase" type="password" maxlength="128" autocomplete="off" required>
+      </div>
+      <button class="btn btn-green" type="submit">Restore backup</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
