@@ -31,6 +31,10 @@ import {
 } from "./controllers/resetPasswordController";
 import { forwardedForHeader } from "./forwardedFor";
 import { requireAuth } from "./middleware/authMiddleware";
+import {
+	loadProductImages,
+	PRODUCT_IMAGE_FALLBACK,
+} from "./helpers/productImages";
 import { isValidEmail } from "./helpers/resetPasswordFormHelper";
 import { CartService } from "./services/cartService";
 import { CheckoutService } from "./services/checkoutService";
@@ -154,6 +158,9 @@ export function createApp(
 			) || null
 		);
 	});
+
+	env.addFilter("productImage", loadProductImages());
+	env.addGlobal("productImageFallback", PRODUCT_IMAGE_FALLBACK);
 
 	app.set("view engine", "njk");
 
