@@ -4,6 +4,7 @@ export interface ProductViewModel {
 	description: string;
 	category: string;
 	price: string;
+	priceAmount: number;
 	inStock: boolean | null;
 	rating: number | null;
 	ratingPercent: number;

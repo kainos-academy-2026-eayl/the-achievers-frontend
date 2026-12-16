@@ -26,7 +26,22 @@
           {%- else %}All Products{% endif -%}
         </h1>
         {% if products.length %}
-          <p class="results-count">{{ products.length }} result{% if products.length != 1 %}s{% endif %}</p>
+          <div class="shop-toolbar">
+            <p class="results-count">{{ products.length }} result{% if products.length != 1 %}s{% endif %}</p>
+            <form class="sort-form" action="/shop" method="get">
+              {% if selectedCategory %}<input type="hidden" name="category" value="{{ selectedCategory }}">{% endif %}
+              {% if searchQuery %}<input type="hidden" name="q" value="{{ searchQuery }}">{% endif %}
+              <label for="product-sort">Sort by</label>
+              <select id="product-sort" name="sort">
+                <option value="default"{% if sortOption == "default" %} selected{% endif %}>Recommended</option>
+                <option value="most-reviewed"{% if sortOption == "most-reviewed" %} selected{% endif %}>Most reviewed</option>
+                <option value="top-rated"{% if sortOption == "top-rated" %} selected{% endif %}>Top rated</option>
+                <option value="price-low-high"{% if sortOption == "price-low-high" %} selected{% endif %}>Price: low to high</option>
+                <option value="price-high-low"{% if sortOption == "price-high-low" %} selected{% endif %}>Price: high to low</option>
+              </select>
+              <noscript><button class="sort-submit" type="submit">Apply</button></noscript>
+            </form>
+          </div>
         {% endif %}
       </header>
 
@@ -38,11 +53,11 @@
             {% if categories.length %}
               <ul class="category-list" role="list">
                 <li>
-                  <a class="category-link" href="/shop{% if searchQuery %}?q={{ searchQuery | urlencode }}{% endif %}"{% if not selectedCategory %} aria-current="page"{% endif %}>All products</a>
+                  <a class="category-link" href="/shop{% if searchQuery or sortOption != 'default' %}?category={% if searchQuery %}&amp;q={{ searchQuery | urlencode }}{% endif %}{% if sortOption != 'default' %}&amp;sort={{ sortOption }}{% endif %}{% endif %}"{% if not selectedCategory %} aria-current="page"{% endif %}>All products</a>
                 </li>
                 {% for category in categories %}
                   <li>
-                    <a class="category-link" href="/shop?category={{ category | urlencode }}{% if searchQuery %}&amp;q={{ searchQuery | urlencode }}{% endif %}"{% if category == selectedCategory %} aria-current="page"{% endif %}>{{ category }}</a>
+                    <a class="category-link" href="/shop?category={{ category | urlencode }}{% if searchQuery %}&amp;q={{ searchQuery | urlencode }}{% endif %}{% if sortOption != 'default' %}&amp;sort={{ sortOption }}{% endif %}"{% if category == selectedCategory %} aria-current="page"{% endif %}>{{ category }}</a>
                   </li>
                 {% endfor %}
               </ul>
@@ -68,6 +83,11 @@
         <div class="catalogue-message" role="alert">
           <h2>Invalid search</h2>
           <p>Your search could not be applied. <a href="/shop">View all products</a>.</p>
+        </div>
+      {% elif invalidSort %}
+        <div class="catalogue-message" role="alert">
+          <h2>Invalid sort option</h2>
+          <p>The selected sort option could not be applied. <a href="/shop">View all products</a>.</p>
         </div>
       {% elif searchQuery and not products.length %}
         <div class="catalogue-message" role="status">
@@ -152,5 +172,6 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="/js/shop-sort.js" defer></script>
   <script src="/js/product-details.js" defer></script>
 {% endblock %}
