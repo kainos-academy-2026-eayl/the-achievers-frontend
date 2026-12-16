@@ -37,11 +37,13 @@ export class OrderClient {
 		path: string,
 		cartId?: string,
 		shippingAddress?: ShippingAddressInput,
+		shopOrigin?: string,
 	): Promise<unknown> {
 		const response = await fetch(new URL(path, this.baseUrl), {
 			method,
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
+				...(shopOrigin ? { Origin: shopOrigin } : {}),
 				...(cartId ? { "X-Cart-Id": cartId } : {}),
 				...(shippingAddress ? { "Content-Type": "application/json" } : {}),
 			},

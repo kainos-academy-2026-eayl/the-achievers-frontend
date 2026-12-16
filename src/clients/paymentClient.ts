@@ -18,13 +18,19 @@ export class PaymentClient extends OrderClient {
 		return { enabled: data.enabled, pendingId: data.pendingId };
 	}
 
-	async start(token: string, cartId: string, address: ShippingAddressInput) {
+	async start(
+		token: string,
+		cartId: string,
+		address: ShippingAddressInput,
+		shopOrigin: string,
+	) {
 		const data = await this.request(
 			token,
 			"POST",
 			`${path}/checkout`,
 			cartId,
 			address,
+			shopOrigin,
 		);
 		if (
 			!data ||

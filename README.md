@@ -360,6 +360,9 @@ checkout when the backend has Stripe sandbox credentials configured. Apply
 the backend migrations first and follow the Stripe sandbox instructions in
 the backend README. The frontend needs no Stripe credentials. Set the backend
 `FRONTEND_URL` to the exact origin used in your browser, including the port.
+When using the local shop on `localhost:8000` or `localhost:4173`, Stripe
+returns you to the same shop that started checkout. If your login expires,
+sign back in with the same account to resume confirmation without paying again.
 Card payments reserve stock for 30 minutes. Return to checkout to cancel an
 unfinished payment, or check **Orders** after payment.
 

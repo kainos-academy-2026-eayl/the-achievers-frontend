@@ -1,6 +1,20 @@
 import type { NextFunction, Request, Response } from "express";
 import { readLoginClaims } from "../auth";
 
+export function redirectToLogin(req: Request, res: Response): void {
+	const path = req.baseUrl + req.path;
+	if (
+		req.method === "GET" &&
+		/^\/checkout\/stripe\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?:\/cancel)?$/i.test(
+			path,
+		)
+	) {
+		req.session.stripeReturnPath = path;
+	}
+	res.set("Cache-Control", "no-store");
+	res.redirect(303, "/login");
+}
+
 /**
  * Middleware to require user to be authenticated.
  * Redirects to login if no session or token is expired.
@@ -13,8 +27,7 @@ export function requireAuth(
 	const auth = res.locals.currentUser ? _req.session.auth : undefined;
 
 	if (!auth) {
-		res.set("Cache-Control", "no-store");
-		res.redirect(303, "/login");
+		redirectToLogin(_req, res);
 		return;
 	}
 

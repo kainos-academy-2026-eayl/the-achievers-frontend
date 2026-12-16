@@ -22,6 +22,7 @@ declare module "express-session" {
 	interface SessionData {
 		adminCsrfToken?: string;
 		ordersCsrfToken?: string;
+		stripeReturnPath?: string;
 		auth?: {
 			accessToken: string;
 			user: LoginUser;
@@ -257,6 +258,7 @@ export function registerAuth(app: Express, backendUrl: string): void {
 			Date.now() + data.expiresIn * 1000,
 		);
 
+		const stripeReturnPath = req.session.stripeReturnPath;
 		try {
 			await promisify(req.session.regenerate).call(req.session);
 			req.session.auth = {
@@ -287,6 +289,7 @@ export function registerAuth(app: Express, backendUrl: string): void {
 		if (data.mustChangePassword) {
 			return res.redirect(303, "/profile?mustChangePassword=1#change-password");
 		}
+		if (stripeReturnPath) return res.redirect(303, stripeReturnPath);
 		return res.redirect(303, claims.role === "admin" ? "/admin" : "/");
 	});
 

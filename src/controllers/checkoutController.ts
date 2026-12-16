@@ -5,6 +5,7 @@ import {
 } from "../clients/orderClient";
 import { ProfileApiError, type ProfileClient } from "../clients/profileClient";
 import type { PaymentClient } from "../clients/paymentClient";
+import { redirectToLogin } from "../middleware/authMiddleware";
 import type { CartService } from "../services/cartService";
 import type { CheckoutService } from "../services/checkoutService";
 import type { OrderService } from "../services/orderService";
@@ -118,7 +119,7 @@ export function createCheckoutRouter(
 	async function paymentReturn(req: Request, res: Response) {
 		res.set("Cache-Control", "no-store");
 		const auth = getSessionAuth(req);
-		if (!auth) return res.redirect(303, "/login");
+		if (!auth) return redirectToLogin(req, res);
 		const id = String(req.params.id);
 		const cancel = req.method === "POST";
 		try {
@@ -138,7 +139,7 @@ export function createCheckoutRouter(
 			});
 		} catch (error) {
 			if (error instanceof OrderApiError && error.status === 401)
-				return res.redirect(303, "/login");
+				return redirectToLogin(req, res);
 			const missing = error instanceof OrderApiError && error.status === 404;
 			if (!missing) console.error("Failed to check card payment", error);
 			res.status(missing ? 404 : 502).render("checkout", {
@@ -227,6 +228,7 @@ export function createCheckoutRouter(
 					auth.accessToken,
 					cartId,
 					shippingAddress,
+					`${req.protocol}://${req.get("host")}`,
 				);
 				res.redirect(303, url);
 				return;
