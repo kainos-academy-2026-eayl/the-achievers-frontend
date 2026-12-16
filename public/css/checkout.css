@@ -117,8 +117,7 @@
     font-size: 0.9rem;
 }
 
-.checkout-address-fields,
-.checkout-card-fields {
+.checkout-address-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
@@ -131,10 +130,6 @@
 
 .saved-address-options:disabled {
     opacity: 0.55;
-}
-
-.checkout-card-number {
-    grid-column: 1 / -1;
 }
 
 .checkout-field {
@@ -167,11 +162,13 @@
     font-weight: 400;
 }
 
-.demo-card-hint {
-    margin: 0;
-    padding: 0.85rem 1rem;
-    background: #fff8df;
-    border-left: 4px solid var(--gold-dark);
+.pay-by-card,
+.checkout-form:has(input[value="stripe"]:checked) .pay-by-credit {
+    display: none;
+}
+
+.checkout-form:has(input[value="stripe"]:checked) .pay-by-card {
+    display: inline;
 }
 
 .checkout-field-error,
@@ -325,12 +322,7 @@
         padding: 1rem;
     }
 
-    .checkout-address-fields,
-    .checkout-card-fields {
+    .checkout-address-fields {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .checkout-card-number {
-        grid-column: auto;
     }
 }

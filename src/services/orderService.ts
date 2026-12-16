@@ -9,6 +9,7 @@ export interface OrderViewModel {
 	id: string;
 	reference: string;
 	status: string;
+	paymentMethod?: "credit" | "stripe";
 	items: {
 		productId: string | null;
 		name: string;
@@ -87,6 +88,7 @@ function mapOrder(raw: unknown): OrderViewModel {
 		id,
 		reference,
 		status,
+		paymentMethod: raw.paymentMethod === "stripe" ? "stripe" : "credit",
 		items,
 		subtotal: currency.format(subtotal),
 		shipping: currency.format(shipping),

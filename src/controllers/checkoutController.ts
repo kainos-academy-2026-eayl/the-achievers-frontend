@@ -4,6 +4,7 @@ import {
 	type ShippingAddressInput,
 } from "../clients/orderClient";
 import { ProfileApiError, type ProfileClient } from "../clients/profileClient";
+import type { PaymentClient } from "../clients/paymentClient";
 import type { CartService } from "../services/cartService";
 import type { CheckoutService } from "../services/checkoutService";
 import type { OrderService } from "../services/orderService";
@@ -33,6 +34,7 @@ export function createCheckoutRouter(
 		CheckoutService,
 		"getSavedAddresses" | "addressFromForm" | "getSavedAddress" | "validateForm"
 	>,
+	payments: Pick<PaymentClient, "options" | "start" | "status">,
 ): Router {
 	const router = Router();
 
@@ -62,9 +64,13 @@ export function createCheckoutRouter(
 			return;
 		}
 		try {
-			const [cart, profile] = await Promise.all([
+			const [cart, profile, options] = await Promise.all([
 				carts.get(cartId),
 				profiles.get(auth.accessToken),
+				payments.options(auth.accessToken, cartId).catch((error: unknown) => {
+					console.error("Unable to load card payment options", error);
+					return { enabled: false, pendingId: null };
+				}),
 			]);
 			const availableAddresses = checkout.getSavedAddresses(profile);
 			res.status(status).render("checkout", {
@@ -75,6 +81,9 @@ export function createCheckoutRouter(
 				selectedAddressId:
 					selectedAddressId || availableAddresses[0]?.id || "different",
 				creditBalance: currency.format(profile.creditBalance),
+				stripeEnabled: options.enabled,
+				pendingId: options.pendingId,
+				paymentMethod: req.body?.paymentMethod,
 				useDifferentAddress: useDifferentAddress || !availableAddresses.length,
 				values,
 				formError,
@@ -96,8 +105,53 @@ export function createCheckoutRouter(
 
 	router.get("/checkout", async (req, res) => {
 		res.set("Cache-Control", "no-store");
-		await renderCheckout(req, res);
+		await renderCheckout(
+			req,
+			res,
+			200,
+			req.query.payment === "cancelled"
+				? "Card payment cancelled or expired. Your cart has been kept."
+				: undefined,
+		);
 	});
+
+	async function paymentReturn(req: Request, res: Response) {
+		res.set("Cache-Control", "no-store");
+		const auth = getSessionAuth(req);
+		if (!auth) return res.redirect(303, "/login");
+		const id = String(req.params.id);
+		const cancel = req.method === "POST";
+		try {
+			const status = await payments.status(auth.accessToken, id, cancel);
+			if (status === "paid")
+				return res.redirect(303, `/orders/${encodeURIComponent(id)}`);
+			if (status !== "pending")
+				return res.redirect(303, "/checkout?payment=cancelled");
+			const confirmCancel = req.path.endsWith("/cancel") && !cancel;
+			if (!confirmCancel)
+				res.set("Refresh", `5; url=/checkout/stripe/${encodeURIComponent(id)}`);
+			res.render("checkout", {
+				title,
+				pendingId: id,
+				confirmCancel,
+				processing: !confirmCancel,
+			});
+		} catch (error) {
+			if (error instanceof OrderApiError && error.status === 401)
+				return res.redirect(303, "/login");
+			const missing = error instanceof OrderApiError && error.status === 404;
+			if (!missing) console.error("Failed to check card payment", error);
+			res.status(missing ? 404 : 502).render("checkout", {
+				title,
+				paymentError: missing
+					? "Payment not found."
+					: "We couldn't confirm this payment. Check your orders before trying again.",
+			});
+		}
+	}
+	router.get("/checkout/stripe/:id", paymentReturn);
+	router.get("/checkout/stripe/:id/cancel", paymentReturn);
+	router.post("/checkout/stripe/:id/cancel", paymentReturn);
 
 	router.post("/checkout", async (req, res) => {
 		res.set("Cache-Control", "no-store");
@@ -168,6 +222,15 @@ export function createCheckoutRouter(
 		}
 
 		try {
+			if (body.paymentMethod === "stripe") {
+				const url = await payments.start(
+					auth.accessToken,
+					cartId,
+					shippingAddress,
+				);
+				res.redirect(303, url);
+				return;
+			}
 			const order = await orders.checkout(
 				auth.accessToken,
 				cartId,
@@ -240,15 +303,17 @@ export function createCheckoutRouter(
 		try {
 			const order = await orders.get(auth.accessToken, req.params.id);
 			let creditBalance: string | undefined;
-			try {
-				creditBalance = currency.format(
-					(await profiles.get(auth.accessToken)).creditBalance,
-				);
-			} catch (error) {
-				console.error(
-					"Failed to refresh account credit after order placement",
-					error,
-				);
+			if (order.paymentMethod !== "stripe") {
+				try {
+					creditBalance = currency.format(
+						(await profiles.get(auth.accessToken)).creditBalance,
+					);
+				} catch (error) {
+					console.error(
+						"Failed to refresh account credit after order placement",
+						error,
+					);
+				}
 			}
 			let productNames: string[] = [];
 			try {

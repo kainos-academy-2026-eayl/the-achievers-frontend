@@ -4,10 +4,6 @@ import type { Profile } from "../clients/profileClient";
 type CheckoutBody = Record<string, unknown>;
 type SavedAddress = ShippingAddressInput & { id: string; label: string };
 
-const DEMO_CARD_NUMBER = "4242424242424242";
-const DEMO_CARD_EXPIRY = "12/34";
-const DEMO_CARD_CVC = "123";
-
 function readString(body: CheckoutBody, key: string): string {
 	return typeof body[key] === "string" ? (body[key] as string).trim() : "";
 }
@@ -84,12 +80,8 @@ export class CheckoutService {
 		address: ShippingAddressInput,
 	): Record<string, string> {
 		const errors: Record<string, string> = {};
-		if (
-			readString(body, "cardNumber").replace(/\s/g, "") !== DEMO_CARD_NUMBER ||
-			readString(body, "cardExpiry") !== DEMO_CARD_EXPIRY ||
-			readString(body, "cardCvc") !== DEMO_CARD_CVC
-		) {
-			errors.cardDetails = "Enter the demo card details shown above.";
+		if (body.paymentMethod !== "credit" && body.paymentMethod !== "stripe") {
+			errors.paymentMethod = "Choose a payment method.";
 		}
 		if (useDifferentAddress) {
 			if (!address.addressLine1) errors.addressLine1 = "Enter address line 1.";

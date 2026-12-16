@@ -5,6 +5,7 @@ import { registerAuth } from "./auth";
 import { BackupClient } from "./clients/backupClient";
 import { CartClient } from "./clients/cartClient";
 import { OrderClient } from "./clients/orderClient";
+import { PaymentClient } from "./clients/paymentClient";
 import { ProductClient } from "./clients/productClient";
 import { ProfileClient } from "./clients/profileClient";
 import { ReviewApiError, ReviewClient } from "./clients/reviewClient";
@@ -112,6 +113,14 @@ export function createApp(
 			process.env.BACKEND_URL ??
 			"http://localhost:3000",
 	),
+	payments: Pick<
+		PaymentClient,
+		"options" | "start" | "status"
+	> = new PaymentClient(
+		process.env.API_BASE_URL ??
+			process.env.BACKEND_URL ??
+			"http://localhost:3000",
+	),
 ): Express {
 	const app = express();
 
@@ -125,7 +134,7 @@ export function createApp(
 					baseUri: ["'self'"],
 					connectSrc: ["'self'"],
 					fontSrc: ["'self'"],
-					formAction: ["'self'"],
+					formAction: ["'self'", "https://checkout.stripe.com"],
 					frameAncestors: ["'none'"],
 					imgSrc: ["'self'", "data:"],
 					objectSrc: ["'none'"],
@@ -222,6 +231,7 @@ export function createApp(
 			orderService,
 			productService,
 			checkoutService,
+			payments,
 		),
 	);
 

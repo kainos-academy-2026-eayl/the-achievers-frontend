@@ -73,6 +73,11 @@ const accessToken = `header.${Buffer.from(
 ).toString("base64url")}.test-signature`;
 
 function setup() {
+    const payments = {
+        options: vi.fn(async () => ({ enabled: true, pendingId: null })),
+        start: vi.fn(async () => "https://checkout.stripe.com/c/pay/test"),
+        status: vi.fn<() => Promise<"pending" | "paid" | "cancelled">>().mockResolvedValue("pending"),
+    };
     const cart = {
         get: vi.fn(async () => ({
             items: [
@@ -100,11 +105,12 @@ function setup() {
     const orders = {
         checkout: vi.fn(async () => order),
         get: vi.fn(async () => order),
+        list: vi.fn(),
     };
     const products = new ProductService({ getAll: async () => [] });
     vi.spyOn(products, "getAll");
-    const app = createApp(products, cart, profiles, orders);
-    return { agent: request.agent(app), cart, orders, profiles, products };
+    const app = createApp(products, cart, profiles, orders, undefined, undefined, undefined, undefined, undefined, payments);
+    return { agent: request.agent(app), cart, orders, profiles, products, payments };
 }
 
 async function logIn(agent: ReturnType<typeof request.agent>) {
@@ -133,9 +139,7 @@ async function logIn(agent: ReturnType<typeof request.agent>) {
 
 const validPayment = {
     addressChoice: "home",
-    cardNumber: "4242 4242 4242 4242",
-    cardExpiry: "12/34",
-    cardCvc: "123",
+    paymentMethod: "credit",
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -155,7 +159,7 @@ describe("Checkout and order placement", () => {
         expect(orders.get).not.toHaveBeenCalled();
     });
 
-    it("prefills the saved address and explains the demo card", async () => {
+    it("prefills the saved address and offers Stripe and credit without collecting card details", async () => {
         const { agent } = setup();
         await logIn(agent);
 
@@ -173,9 +177,9 @@ describe("Checkout and order placement", () => {
         expect(response.text).toContain('id="different-address-fields" class="checkout-address-fields"');
         expect(response.text).not.toContain('src="/js/checkout.js"');
         expect(response.text).toContain("£100,000.00");
-        expect(response.text).toContain("4242 4242 4242 4242");
-        expect(response.text).toContain("12/34");
-        expect(response.text).toContain("123");
+        expect(response.text).toContain('name="paymentMethod" value="stripe"');
+        expect(response.text).toContain('name="paymentMethod" value="credit"');
+        expect(response.text).not.toMatch(/cardNumber|cardExpiry|cardCvc/);
         expect(response.headers["cache-control"]).toBe("no-store");
     });
 
@@ -340,17 +344,51 @@ describe("Checkout and order placement", () => {
         expect(orders.checkout).toHaveBeenCalledOnce();
     });
 
-    it("does not submit an order with invalid demo card details", async () => {
+    it("does not submit an order with an invalid payment method", async () => {
         const { agent, orders } = setup();
         await logIn(agent);
 
         const response = await agent
             .post("/checkout")
             .type("form")
-            .send({ ...validPayment, cardCvc: "999" });
+            .send({ ...validPayment, paymentMethod: "invalid" });
 
         expect(response.status).toBe(400);
-        expect(response.text).toContain("Enter the demo card details shown above.");
+        expect(response.text).toContain("Choose a payment method.");
         expect(orders.checkout).not.toHaveBeenCalled();
+    });
+
+    it("redirects to Stripe and waits for backend confirmation without charging credit", async () => {
+        const { agent, orders, payments } = setup();
+        await logIn(agent);
+        await agent.post("/checkout").type("form")
+            .send({ ...validPayment, paymentMethod: "stripe" })
+            .expect(303).expect("Location", "https://checkout.stripe.com/c/pay/test");
+        expect(payments.start).toHaveBeenCalledWith(accessToken, expect.any(String),
+            expect.objectContaining({ addressLine1: "1 Cue Street" }));
+        expect(orders.checkout).not.toHaveBeenCalled();
+        await agent.get("/checkout/stripe/order-123").expect(200).expect(/Confirming your payment/);
+        payments.status.mockResolvedValueOnce("paid");
+        await agent.get("/checkout/stripe/order-123").expect(303).expect("Location", "/orders/order-123");
+    });
+
+    it("asks for confirmation before cancelling and returns to checkout", async () => {
+        const { agent, payments } = setup();
+        await logIn(agent);
+        const path = "/checkout/stripe/order-123/cancel";
+        await agent.get(path).expect(200).expect(/Cancel card payment/);
+        expect(payments.status).toHaveBeenCalledWith(accessToken, "order-123", false);
+        payments.status.mockResolvedValueOnce("cancelled");
+        await agent.post(path).expect(303).expect("Location", "/checkout?payment=cancelled");
+        expect(payments.status).toHaveBeenLastCalledWith(accessToken, "order-123", true);
+    });
+
+    it("keeps credit available without Stripe configuration", async () => {
+        const { agent, payments } = setup();
+        await logIn(agent);
+        payments.options.mockResolvedValueOnce({ enabled: false, pendingId: null });
+        const response = await agent.get("/checkout").expect(200);
+        expect(response.text).not.toContain('value="stripe"');
+        expect(response.text).toMatch(/value="credit"[^>]*checked/);
     });
 });
