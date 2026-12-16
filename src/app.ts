@@ -43,7 +43,9 @@ import { MAX_QUERY_LENGTH, searchProducts } from "./services/productSearch";
 import {
 	filterByCategory,
 	getCategories,
+	isProductSortOption,
 	ProductService,
+	sortProducts,
 } from "./services/productService";
 import { ReviewService } from "./services/reviewService";
 
@@ -269,6 +271,7 @@ export function createApp(
 		const title = "Shop | Cue Corner";
 		const rawCategory = req.query.category;
 		const rawQuery = req.query.q;
+		const rawSort = req.query.sort;
 
 		if (rawCategory !== undefined && typeof rawCategory !== "string") {
 			return res.status(400).render("shop", {
@@ -288,9 +291,28 @@ export function createApp(
 			});
 		}
 
+		if (rawSort !== undefined && typeof rawSort !== "string") {
+			return res.status(400).render("shop", {
+				title,
+				products: [],
+				categories: [],
+				invalidSort: true,
+			});
+		}
+
 		const selectedCategory = rawCategory?.trim() || undefined;
 		const searchQuery =
 			rawQuery?.trim().slice(0, MAX_QUERY_LENGTH) || undefined;
+		const sortOption = rawSort?.trim() || "default";
+
+		if (!isProductSortOption(sortOption)) {
+			return res.status(400).render("shop", {
+				title,
+				products: [],
+				categories: [],
+				invalidSort: true,
+			});
+		}
 
 		try {
 			const allProducts = await productService.getAll();
@@ -298,9 +320,10 @@ export function createApp(
 			const inCategory = selectedCategory
 				? filterByCategory(allProducts, selectedCategory)
 				: allProducts;
-			const products = searchQuery
+			const matchingProducts = searchQuery
 				? searchProducts(inCategory, searchQuery)
 				: inCategory;
+			const products = sortProducts(matchingProducts, sortOption);
 
 			return res.render("shop", {
 				title,
@@ -308,6 +331,7 @@ export function createApp(
 				categories,
 				selectedCategory,
 				searchQuery,
+				sortOption,
 				productNames: allProducts.map((product) => product.name),
 			});
 		} catch (error) {

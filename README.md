@@ -344,6 +344,8 @@ The server binds to `0.0.0.0` so it is reachable from outside a container. Add n
 Visit **`GET /cart`** to review the shopping cart. Home and Shop use real products from
 `GET /api/products`; their Add to Cart forms send the selected product ID, not a
 browser-supplied price. The home page features the first four catalogue products.
+Changing **Sort by** on the shop page updates results immediately and keeps the
+current category and search. With JavaScript disabled, use **Apply** instead.
 
 The cart shows GBP unit prices, quantities, line subtotals, an order subtotal,
 shipping and a total. Shipping is calculated by the backend (£4.99 standard, free

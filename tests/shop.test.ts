@@ -17,6 +17,19 @@ const validProduct = {
     reviewCount: 12,
 };
 
+const sortingProducts = [
+    { ...validProduct, id: "mid", name: "Mid-price Cue", price: 50, rating: 3, reviewCount: 10 },
+    { ...validProduct, id: "reviewed", name: "Most Reviewed Cue", price: 80, rating: 4.7, reviewCount: 20 },
+    { ...validProduct, id: "cheap", name: "Cheap Cue", price: 10, rating: 4.9, reviewCount: 5 },
+    { ...validProduct, id: "unrated", name: "Unrated Cue", price: 5, rating: null, reviewCount: 0 },
+];
+
+function productNamesInPage(html: string) {
+    return [...html.matchAll(/class="product-name">([^<]+)<\/h2>/g)].map(
+        ([, name]) => name,
+    );
+}
+
 describe("GET /shop", () => {
     it("shows each product's photo and falls back to the icon when none exists", async () => {
         const response = await request(
@@ -105,6 +118,47 @@ describe("GET /shop", () => {
         ).get("/shop");
 
         expect(response.text).toContain("£1,234.50");
+    });
+
+    it.each([
+        ["most-reviewed", ["Most Reviewed Cue", "Mid-price Cue", "Cheap Cue", "Unrated Cue"]],
+        ["top-rated", ["Cheap Cue", "Most Reviewed Cue", "Mid-price Cue", "Unrated Cue"]],
+        ["price-low-high", ["Unrated Cue", "Cheap Cue", "Mid-price Cue", "Most Reviewed Cue"]],
+        ["price-high-low", ["Most Reviewed Cue", "Mid-price Cue", "Cheap Cue", "Unrated Cue"]],
+    ])("sorts products by %s", async (sort, expectedNames) => {
+        const response = await request(appWithProducts(sortingProducts)).get(
+            `/shop?sort=${sort}`,
+        );
+
+        expect(productNamesInPage(response.text)).toEqual(expectedNames);
+    });
+
+    it("renders the selected sort and keeps category and search filters", async () => {
+        const response = await request(appWithProducts(sortingProducts)).get(
+            "/shop?category=Pool%20Cues&q=Cue&sort=price-low-high",
+        );
+
+        expect(response.text).toContain(
+            '<input type="hidden" name="category" value="Pool Cues">',
+        );
+        expect(response.text).toContain(
+            '<input type="hidden" name="q" value="Cue">',
+        );
+        expect(response.text).toContain(
+            '<option value="price-low-high" selected>',
+        );
+        expect(response.text).toContain(
+            'href="/shop?category=Pool%20Cues&amp;q=Cue&amp;sort=price-low-high"',
+        );
+    });
+
+    it("rejects an unsupported sort option", async () => {
+        const response = await request(appWithProducts([validProduct])).get(
+            "/shop?sort=unknown",
+        );
+
+        expect(response.status).toBe(400);
+        expect(response.text).toContain("Invalid sort option");
     });
 
     it.each([
