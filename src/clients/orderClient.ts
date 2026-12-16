@@ -31,7 +31,7 @@ function readFieldErrors(value: unknown): Record<string, string> {
 export class OrderClient {
 	constructor(private readonly baseUrl: string) {}
 
-	private async request(
+	protected async request(
 		accessToken: string,
 		method: "GET" | "POST",
 		path: string,
@@ -46,7 +46,9 @@ export class OrderClient {
 				...(shippingAddress ? { "Content-Type": "application/json" } : {}),
 			},
 			...(shippingAddress ? { body: JSON.stringify({ shippingAddress }) } : {}),
-			signal: AbortSignal.timeout(5000),
+			signal: AbortSignal.timeout(
+				path.startsWith("/api/payments/") ? 15000 : 5000,
+			),
 		});
 		const data: unknown = await response.json().catch(() => undefined);
 		if (!response.ok) {

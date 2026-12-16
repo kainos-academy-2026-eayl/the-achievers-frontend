@@ -11,7 +11,31 @@
 
       {% if formError %}<p class="checkout-error" role="alert">{{ formError }}</p>{% endif %}
 
-      {% if loadError %}
+      {% if paymentError %}
+        <div class="checkout-message" role="alert">
+          <p>{{ paymentError }}</p>
+          <a class="btn btn-gold" href="/orders">Check my orders</a>
+        </div>
+      {% elif pendingId %}
+        <div class="checkout-message" role="status">
+          {% if processing %}
+            <h2>Confirming your payment</h2>
+            <p>This page will update automatically. Please don't pay again.</p>
+          {% elif confirmCancel %}
+            <h2>Cancel card payment?</h2>
+            <p>Confirm to release the reserved stock and keep your cart.</p>
+          {% else %}
+            <h2>Card payment in progress</h2>
+            <p>Finish on Stripe or cancel the payment to change your cart.</p>
+          {% endif %}
+          <a class="btn btn-gold" href="/checkout/stripe/{{ pendingId }}">Check payment status</a>
+          {% if not processing %}
+            <form method="post" action="/checkout/stripe/{{ pendingId }}/cancel">
+              <button type="submit" class="btn btn-green">Cancel payment and return to checkout</button>
+            </form>
+          {% endif %}
+        </div>
+      {% elif loadError %}
         <div class="checkout-message" role="alert">
           <h2>Checkout is unavailable</h2>
           <p>We couldn't load your cart or saved address. Please try again.</p>
@@ -80,35 +104,35 @@
 
             <section class="checkout-section" aria-labelledby="payment-title">
               <h2 id="payment-title">Payment</h2>
-              <p class="demo-card-hint" role="note">
-                Demo payment only. Use card number <strong>4242 4242 4242 4242</strong>, expiry <strong>12/34</strong>, and security code <strong>123</strong>.
-              </p>
-              {% if fieldErrors.cardDetails %}<p class="checkout-field-error" id="card-details-error" role="alert">{{ fieldErrors.cardDetails }}</p>{% endif %}
-              <div class="checkout-card-fields">
-                <div class="checkout-field checkout-card-number">
-                  <label for="card-number">Card number</label>
-                  <input id="card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="19" pattern="[0-9 ]{16,19}" required{% if fieldErrors.cardDetails %} aria-invalid="true" aria-describedby="card-details-error"{% endif %}>
-                </div>
-                <div class="checkout-field">
-                  <label for="card-expiry">Expiry</label>
-                  <input id="card-expiry" name="cardExpiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{2}/[0-9]{2}" placeholder="MM/YY" required>
-                </div>
-                <div class="checkout-field">
-                  <label for="card-cvc">Security code</label>
-                  <input id="card-cvc" name="cardCvc" type="password" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" required>
-                </div>
-              </div>
+              <fieldset class="saved-address-options">
+                <legend>Choose a payment method</legend>
+                {% if fieldErrors.paymentMethod %}<p class="checkout-field-error" role="alert">{{ fieldErrors.paymentMethod }}</p>{% endif %}
+                {% if stripeEnabled %}
+                  <label class="saved-address-option">
+                    <input type="radio" name="paymentMethod" value="stripe" required{% if paymentMethod != "credit" %} checked{% endif %}>
+                    <span class="saved-address-content">
+                      <strong>Credit or debit card</strong>
+                      <span>Pay on Stripe. Sandbox only: use a test card. Stock is held for 30 minutes.</span>
+                    </span>
+                  </label>
+                {% endif %}
+                <label class="saved-address-option">
+                  <input type="radio" name="paymentMethod" value="credit" required{% if not stripeEnabled or paymentMethod == "credit" %} checked{% endif %}>
+                  <span class="saved-address-content">
+                    <strong>Account credit</strong>
+                    <span>Available balance: {{ creditBalance }}</span>
+                  </span>
+                </label>
+              </fieldset>
             </section>
 
-            <button type="submit" class="btn btn-green place-order-button">Place order</button>
+            <button type="submit" class="btn btn-green place-order-button">
+              <span class="pay-by-card">Continue to Stripe</span>
+              <span class="pay-by-credit">Place order</span>
+            </button>
           </form>
 
           <aside class="checkout-summary" aria-labelledby="summary-title">
-            <div class="credit-balance-panel" aria-label="Available account credit">
-              <span>Available account credit</span>
-              <strong>{{ creditBalance }}</strong>
-              <p>Your order total will be deducted after successful placement.</p>
-            </div>
             <h2 id="summary-title">Order summary</h2>
             <ul class="checkout-items">
               {% for item in cart.items %}

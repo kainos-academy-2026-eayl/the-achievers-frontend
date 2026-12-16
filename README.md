@@ -354,7 +354,14 @@ frontend only displays it. Change a quantity and select **Update**, or select **
 change redirects to a fresh backend-backed cart, updating all prices and the
 header badge. The badge counts units, not distinct products, and remains current
 when navigating back to Home or Shop. No browser JavaScript is required.
-Checkout is not implemented.
+
+Signed-in customers can pay with account credit or use Stripe-hosted card
+checkout when the backend has Stripe sandbox credentials configured. Apply
+the backend migrations first and follow the Stripe sandbox instructions in
+the backend README. The frontend needs no Stripe credentials. Set the backend
+`FRONTEND_URL` to the exact origin used in your browser, including the port.
+Card payments reserve stock for 30 minutes. Return to checkout to cancel an
+unfinished payment, or check **Orders** after payment.
 
 ### Backend contract
 

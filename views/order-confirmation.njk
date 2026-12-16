@@ -38,6 +38,7 @@
             </ul>
             <div class="checkout-total"><span>Subtotal</span><strong>{{ order.subtotal }}</strong></div>
             <div class="checkout-total"><span>Shipping</span><strong>{{ order.shipping }}</strong></div>
+            <div class="checkout-total"><span>Payment method</span><strong>{% if order.paymentMethod == "stripe" %}Card via Stripe{% else %}Account credit{% endif %}</strong></div>
             <div class="checkout-total checkout-grand-total"><span>Total paid</span><strong>{{ order.total }}</strong></div>
           </section>
 
