@@ -156,6 +156,10 @@ function openDrawer(trigger) {
     setText("[data-drawer-price]", trigger.dataset.productPrice);
     setText("[data-drawer-category]", trigger.dataset.productCategory);
     setText("[data-drawer-description]", trigger.dataset.productDescription);
+    const drawerImage = backdrop.querySelector("[data-drawer-image]");
+    if (drawerImage && trigger.dataset.productImage) {
+        drawerImage.src = trigger.dataset.productImage;
+    }
     showLoadingRating();
     reviewStatus.textContent = "Loading reviews...";
     reviewList?.replaceChildren();

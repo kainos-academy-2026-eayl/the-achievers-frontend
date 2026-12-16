@@ -51,9 +51,10 @@
       {% else %}
       <div class="grid grid-4">
         {% for product in products %}
+        {% set productImage = product.id | productImage %}
         <article class="card product-card">
           <div class="product-image" aria-hidden="true">
-            <img src="/css/images/cc-icon.png" alt="" loading="lazy">
+            <img src="{{ productImage }}" alt=""{% if productImage != productImageFallback %} class="product-photo"{% endif %} loading="lazy">
           </div>
           <h3>{{ product.name }}</h3>
           <p class="price">{{ product.price }}</p>

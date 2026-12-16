@@ -18,6 +18,25 @@ const validProduct = {
 };
 
 describe("GET /shop", () => {
+    it("shows each product's photo and falls back to the icon when none exists", async () => {
+        const response = await request(
+            appWithProducts([
+                { ...validProduct, id: "pro-series-maple-cue" },
+                { ...validProduct, id: "no-photo", name: "Mystery Cue" },
+            ]),
+        ).get("/shop");
+
+        expect(response.text).toContain(
+            'src="/images/products/pro-series-maple-cue.jpeg" alt="" class="product-photo"',
+        );
+        expect(response.text).toContain(
+            'data-product-image="/images/products/pro-series-maple-cue.jpeg"',
+        );
+        expect(response.text).toContain(
+            'data-product-image="/css/images/cc-icon.png"',
+        );
+    });
+
     it("displays all available products", async () => {
         const response = await request(
             appWithProducts([
